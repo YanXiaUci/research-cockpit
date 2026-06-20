@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>科研项目数据中台 · Research Project Cockpit</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2230; --row:#11161f; --border:#2a3140;
+    --text:#e6edf3; --muted:#8b949e; --accent:#3b82f6; --accent2:#22d3ee;
+    --green:#3fb950; --yellow:#d29922; --red:#f85149; --purple:#a371f7; --pink:#db61a2;
+    --radius:14px; --shadow:0 8px 30px rgba(0,0,0,.45);
+  }
+  html[data-theme="light"]{
+    --bg:#f6f8fa; --panel:#ffffff; --panel2:#eef1f5; --row:#ffffff; --border:#d0d7de;
+    --text:#1f2328; --muted:#59636e; --accent:#0969da; --accent2:#0969da;
+    --green:#1a7f37; --yellow:#9a6700; --red:#cf222e; --purple:#8250df;
+    --shadow:0 6px 24px rgba(140,149,159,.22);
+  }
+  html[data-theme="light"] .commit{color:#0969da}
+  html{transition:background .2s}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",Helvetica,Arial,sans-serif;
+    line-height:1.5;font-size:14px;}
+  a{color:var(--accent2);text-decoration:none} a:hover{text-decoration:underline}
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 18px 80px}
+  header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:18px}
+  h1{font-size:21px;margin:0;font-weight:700}
+  h1 .sub{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-top:3px}
+  .status{font-size:12px;color:var(--muted)} .status .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--muted);margin-right:6px}
+  .status.ok .dot{background:var(--green)} .status.err .dot{background:var(--red)} .status.load .dot{background:var(--yellow)}
+  .config{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+    padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:16px;box-shadow:var(--shadow)}
+  .field{display:flex;flex-direction:column;gap:4px}
+  .field label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  input,select,textarea{background:var(--bg);border:1px solid var(--border);color:var(--text);
+    padding:8px 10px;border-radius:8px;font-size:13px;font-family:inherit}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+  .field input{min-width:170px}
+  button{background:var(--accent);color:#fff;border:none;padding:9px 15px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:.15s}
+  button:hover{filter:brightness(1.1)} button.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--border)}
+  button.sm{padding:5px 10px;font-size:12px}
+  /* kpis */
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:16px}
+  .kpi{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:13px 14px}
+  .kpi .v{font-size:24px;font-weight:700;line-height:1} .kpi .l{font-size:11px;color:var(--muted);margin-top:5px}
+  .kpi .v.green{color:var(--green)} .kpi .v.yellow{color:var(--yellow)} .kpi .v.red{color:var(--red)}
+  /* attention */
+  .attention{background:linear-gradient(180deg,rgba(248,81,73,.06),transparent);border:1px solid var(--border);
+    border-left:3px solid var(--yellow);border-radius:12px;padding:14px 16px;margin-bottom:18px}
+  .attention h2{font-size:13px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+  .att-item{display:flex;align-items:center;gap:8px;font-size:13px;padding:5px 0;border-bottom:1px dashed var(--border);cursor:pointer}
+  .att-item:last-child{border-bottom:none} .att-item:hover{color:var(--accent2)}
+  .att-item .tag{font-size:10px;font-weight:700;padding:1px 7px;border-radius:10px}
+  .tag.red{background:rgba(248,81,73,.16);color:var(--red)} .tag.yellow{background:rgba(210,153,34,.16);color:var(--yellow)} .tag.blue{background:rgba(59,130,246,.16);color:var(--accent2)}
+  .att-empty{font-size:13px;color:var(--muted)}
+  /* toolbar */
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+  .toolbar .search{flex:1;min-width:160px}
+  .toolbar select{font-size:12px}
+  .toolbar .spacer{flex:1}
+  /* list */
+  .list{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+  .lhead,.lrow{display:grid;grid-template-columns:22px 2.4fr 1fr 1.3fr 0.9fr 0.7fr 0.8fr 1.4fr 20px;gap:10px;align-items:center;padding:11px 14px}
+  .lhead{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);border-bottom:1px solid var(--border);cursor:default;background:var(--panel2)}
+  .lhead span{cursor:pointer;user-select:none} .lhead span:hover{color:var(--text)}
+  .lrow{border-bottom:1px solid var(--border);cursor:pointer;transition:.12s;background:var(--row)}
+  .lrow:last-child{border-bottom:none} .lrow:hover{background:var(--panel2)}
+  .sdot{width:10px;height:10px;border-radius:50%;background:var(--muted)}
+  .sdot.active{background:var(--green)} .sdot.progress{background:var(--yellow)} .sdot.stalled{background:var(--red)}
+  .pname{font-weight:700;font-size:14px;display:flex;align-items:center;gap:7px;min-width:0}
+  .pname .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pname .lock{font-size:11px}
+  .pdesc{font-size:11px;color:var(--muted);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .phase{font-size:11px;font-weight:600;padding:2px 9px;border-radius:20px;white-space:nowrap;background:var(--panel2);border:1px solid var(--border)}
+  .pbar{height:7px;background:var(--panel2);border-radius:5px;overflow:hidden}
+  .pbar>span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  .pbartxt{font-size:10px;color:var(--muted);margin-top:3px}
+  .cell-mut{color:var(--muted);font-size:12px}
+  .prio{font-size:10px;font-weight:700;padding:1px 8px;border-radius:10px}
+  .prio.high{background:rgba(248,81,73,.16);color:var(--red)} .prio.mid{background:rgba(210,153,34,.16);color:var(--yellow)} .prio.low{background:rgba(139,148,158,.16);color:var(--muted)}
+  .next{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .next .dl{font-size:10px;color:var(--yellow)}
+  .chev{color:var(--muted);text-align:center}
+  .empty{text-align:center;color:var(--muted);padding:40px 20px}
+  /* drawer */
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:.2s;z-index:40}
+  .scrim.show{opacity:1;pointer-events:auto}
+  .drawer{position:fixed;top:0;right:0;height:100%;width:min(560px,94vw);background:var(--panel);
+    border-left:1px solid var(--border);box-shadow:-10px 0 40px rgba(0,0,0,.5);
+    transform:translateX(100%);transition:.25s;z-index:50;overflow-y:auto;padding:22px 22px 60px}
+  .drawer.show{transform:translateX(0)}
+  .drawer .close{position:absolute;top:16px;right:18px;background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:5px 10px;cursor:pointer}
+  .drawer h2{margin:0 6px 2px 0;font-size:20px;display:inline-flex;align-items:center;gap:8px}
+  .drawer .dsub{font-size:12px;color:var(--muted);margin-bottom:16px}
+  .dsec{margin:18px 0;padding-top:16px;border-top:1px solid var(--border)}
+  .dsec h3{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:0 0 12px;display:flex;align-items:center;gap:8px}
+  .dsec h3 .hint{font-weight:400;text-transform:none;letter-spacing:0;color:var(--purple);font-size:11px}
+  .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .fgrid .full{grid-column:1/3}
+  .fgrid label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px}
+  .fgrid input,.fgrid select,.fgrid textarea{width:100%}
+  .fgrid textarea{min-height:64px;resize:vertical}
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .metric{background:var(--panel2);border-radius:8px;padding:9px;text-align:center}
+  .metric .mv{font-size:18px;font-weight:700} .metric .ml{font-size:10px;color:var(--muted);margin-top:2px}
+  .prow{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin:8px 0 3px}
+  .ilist{font-size:13px} .ilist .it{padding:6px 0;border-bottom:1px solid var(--border);display:flex;gap:8px}
+  .ilist .it:last-child{border-bottom:none} .ilist .it .meta{color:var(--muted);font-size:11px}
+  .commit{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--accent2);flex-shrink:0}
+  .saveflash{font-size:11px;color:var(--green);opacity:0;transition:.3s}.saveflash.show{opacity:1}
+  details summary{cursor:pointer;font-weight:600;padding:6px 0;list-style:none}
+  details summary::-webkit-details-marker{display:none}
+  details summary::before{content:"▸ ";color:var(--muted)} details[open] summary::before{content:"▾ "}
+  .repo-list{max-height:340px;overflow:auto;border:1px solid var(--border);border-radius:10px;margin-top:10px}
+  .repo-row{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--border);font-size:13px}
+  .repo-row:last-child{border-bottom:none} .repo-row:hover{background:var(--panel2)}
+  .repo-row input{width:16px;height:16px;accent-color:var(--accent)} .repo-row .rm{margin-left:auto;color:var(--muted);font-size:11px}
+  .note{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.7}
+  .banner{background:rgba(248,81,73,.1);border:1px solid var(--red);color:#ffb3ae;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:12px;display:none}
+  .banner.show{display:block}
+  @media(max-width:820px){
+    .lhead{display:none}
+    .lrow{grid-template-columns:16px 1fr auto;grid-auto-rows:auto;row-gap:6px}
+    .lrow>.col-hide{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>科研项目数据中台
+      <span class="sub">Research Project Cockpit · 在 GitHub 之上管理每个研究项目的真实推进</span>
+    </h1>
+    <div style="display:flex;align-items:center;gap:14px">
+      <div class="status" id="status"><span class="dot"></span><span id="statusText">未加载</span></div>
+      <button id="themeBtn" class="ghost sm" title="切换亮 / 暗模式">🌙 暗色</button>
+    </div>
+  </header>
+
+  <div class="banner" id="banner"></div>
+
+  <div class="config">
+    <div class="field"><label>GitHub 用户名 / 组织</label><input id="username" placeholder="YanXiaUci"></div>
+    <div class="field"><label>访问令牌 (私有库需要)</label><input id="token" type="password" placeholder="github_pat_… 仅存本机"></div>
+    <button id="loadBtn">加载仓库</button>
+    <button id="reloadBtn" class="ghost">↻ 刷新</button>
+    <button id="csvBtn" class="ghost">⭳ 导出CSV</button>
+  </div>
+
+  <details class="config" style="display:block;margin-top:-8px">
+    <summary style="cursor:pointer;font-size:12px;color:var(--muted);font-weight:600">☁️ 云同步设置 (Supabase) — 点击展开,填一次即可跨设备同步</summary>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:12px">
+      <div class="field"><label>Supabase Project URL</label><input id="sbUrl" placeholder="https://xxxx.supabase.co" style="min-width:240px"></div>
+      <div class="field"><label>Supabase anon key (公开匿名键)</label><input id="sbKey" type="password" placeholder="eyJhbGci…" style="min-width:240px"></div>
+      <button id="sbTest" class="ghost">测试同步</button>
+    </div>
+    <div class="note">数据存进你的 Supabase 项目(表 <code>cockpit</code>)。anon key 设计上可公开,由数据库的 RLS 策略保护。建表 SQL 见 README。</div>
+  </details>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="attention">
+    <h2>⚡ 需要关注（GitHub 不会主动提醒你这些）</h2>
+    <div id="attention"><div class="att-empty">加载项目后,这里汇总:停滞、临近截止、缺少下一步的项目。</div></div>
+  </div>
+
+  <div class="toolbar">
+    <input class="search" id="search" placeholder="搜索项目名 / 描述 / 阶段…">
+    <select id="filterPhase"><option value="">全部阶段</option></select>
+    <select id="sortBy">
+      <option value="recent">排序:最近提交</option>
+      <option value="stalled">排序:停滞最久</option>
+      <option value="priority">排序:优先级</option>
+      <option value="progress">排序:进度</option>
+      <option value="phase">排序:阶段</option>
+      <option value="name">排序:名称</option>
+    </select>
+  </div>
+
+  <div class="list" id="list">
+    <div class="lhead">
+      <span></span><span data-sort="name">项目</span><span data-sort="phase">阶段</span>
+      <span data-sort="progress">进度</span><span data-sort="recent">最近提交</span>
+      <span>30d提交</span><span>Issue/PR</span><span data-sort="priority">优先级 · 下一步</span><span></span>
+    </div>
+    <div id="rows"><div class="empty">输入用户名并「加载仓库」,系统会预选你的科研项目。</div></div>
+  </div>
+
+  <div class="list" style="margin-top:18px;padding:16px">
+    <details id="selectorWrap">
+      <summary>📂 选择 / 管理科研仓库（共 <span id="repoTotal">0</span> 个）</summary>
+      <input class="search" id="repoSearch" placeholder="搜索仓库…" style="width:100%;margin-top:10px">
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+        <button class="ghost sm" id="selNone">清空选择</button>
+        <button class="ghost sm" id="selResearch">仅选主题含 research</button>
+      </div>
+      <div class="repo-list" id="repoList"></div>
+      <div class="note">勾选的仓库才会进入监测列表并拉取进展数据(节省 API 配额)。选择与所有科研管理字段都只存在你本机浏览器。</div>
+    </details>
+  </div>
+
+  <div class="note" style="text-align:center;margin-top:18px">
+    数据来自 GitHub REST API,在你的浏览器本地实时获取 · 科研阶段/期刊/截止/优先级/下一步/备注 = GitHub 没有、由本中台补足的管理层 · 这些字段存于本机并自动同步到你的 Supabase 数据库(在云同步设置里填 URL + anon key),换设备填同一配置即可恢复 · 请用真实浏览器(Chrome/Safari)打开本文件,应用内预览窗会拦截外部请求。
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="drawer" id="drawer"></div>
+
+<script>
+const LS={user:'rdh_user',token:'rdh_token',sel:'rdh_selected',cache:'rdh_cache',meta:'rdh_meta',sbUrl:'rdh_sb_url',sbKey:'rdh_sb_key'};
+const $=id=>document.getElementById(id);
+const PHASES=['构思','数据收集','分析中','写作中','已投稿','修回中','已发表','搁置'];
+const PHASE_ORDER=Object.fromEntries(PHASES.map((p,i)=>[p,i]));
+// 项目选择存于 Supabase / 本机,无需在源码中写死(便于代码公开)。
+const DEFAULT_RESEARCH=[];
+let allRepos=[], selected=new Set(), detailCache={}, meta={}, sortBy='recent';
+
+// ---------- utils ----------
+function api(path,token){
+  const h={'Accept':'application/vnd.github+json'}; if(token) h['Authorization']='Bearer '+token;
+  return fetch('https://api.github.com'+path,{headers:h}).then(async r=>{
+    if(r.status===401) throw {msg:'令牌无效或无权限 (401)'};
+    if(r.status===403||r.status===429){const rs=r.headers.get('x-ratelimit-reset');throw{rate:true,reset:rs};}
+    if(r.status===404) return null;
+    if(!r.ok) throw {msg:'HTTP '+r.status};
+    return r.json();
+  });
+}
+function setStatus(t,c){$('status').className='status '+(c||'');$('statusText').textContent=t;}
+function banner(t){const b=$('banner');if(t){b.textContent=t;b.classList.add('show');}else b.classList.remove('show');}
+function daysSince(d){if(!d)return Infinity;return Math.floor((Date.now()-new Date(d).getTime())/86400000);}
+function fmtDate(d){if(!d)return'—';return new Date(d).toLocaleDateString('zh-CN');}
+function statusOf(days){if(days<=14)return{k:'active',l:'活跃'};if(days<=60)return{k:'progress',l:'进行中'};return{k:'stalled',l:'停滞'};}
+function esc(s){return(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function b64(s){try{return decodeURIComponent(escape(atob((s||'').replace(/\n/g,''))));}catch(e){return'';}}
+function parseTodos(md){const it=(md||'').match(/^[ \t]*[-*]\s+\[( |x|X)\]/gm)||[];return{done:it.filter(s=>/\[(x|X)\]/.test(s)).length,total:it.length};}
+function getMeta(fn){return meta[fn]||(meta[fn]={phase:'',priority:'',venue:'',deadline:'',next:'',notes:'',progress:''});}
+function derivedProgress(fn){const d=detailCache[fn]&&detailCache[fn].data;if(!d)return null;
+  if(d.todos&&d.todos.total)return Math.round(d.todos.done/d.todos.total*100);
+  if(d.milestones&&d.milestones.length){const a=d.milestones.reduce((s,m)=>s+m.pct,0);return Math.round(a/d.milestones.length);}
+  return null;}
+function progressOf(fn){const m=getMeta(fn);if(m.progress!==''&&m.progress!=null)return +m.progress;const d=derivedProgress(fn);return d==null?0:d;}
+
+// ---------- persistence ----------
+function save(){localStorage.setItem(LS.user,$('username').value.trim());localStorage.setItem(LS.token,$('token').value.trim());
+  localStorage.setItem(LS.sel,JSON.stringify([...selected]));localStorage.setItem(LS.cache,JSON.stringify(detailCache));
+  localStorage.setItem(LS.meta,JSON.stringify(meta));
+  localStorage.setItem(LS.sbUrl,($('sbUrl').value||'').trim());localStorage.setItem(LS.sbKey,($('sbKey').value||'').trim());}
+function restore(){
+  $('username').value=localStorage.getItem(LS.user)||'YanXiaUci';$('token').value=localStorage.getItem(LS.token)||'';
+  $('sbUrl').value=localStorage.getItem(LS.sbUrl)||'';$('sbKey').value=localStorage.getItem(LS.sbKey)||'';
+  const s=localStorage.getItem(LS.sel); selected = s===null? new Set(DEFAULT_RESEARCH): new Set(JSON.parse(s||'[]'));
+  try{detailCache=JSON.parse(localStorage.getItem(LS.cache)||'{}');}catch(e){detailCache={};}
+  try{meta=JSON.parse(localStorage.getItem(LS.meta)||'{}');}catch(e){meta={};}
+}
+
+// ---------- Supabase as database (cloud sync) ----------
+let sbTimer=null;
+function sbCfg(){
+  let u=($('sbUrl').value||'').trim().replace(/\/+$/,'').replace(/\/rest\/v1$/,'').replace(/\/+$/,'');
+  return {url:u, key:($('sbKey').value||'').trim(), id:(($('username').value||'').trim()||'default')};}
+function sbHeaders(key){return {'apikey':key,'Authorization':'Bearer '+key,'Content-Type':'application/json'};}
+async function sbPull(){
+  const {url,key,id}=sbCfg(); if(!url||!key)return;
+  try{
+    const r=await fetch(`${url}/rest/v1/cockpit?id=eq.${encodeURIComponent(id)}&select=data`,{headers:sbHeaders(key)});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const rows=await r.json();
+    if(rows&&rows.length&&rows[0].data){
+      const data=rows[0].data;
+      if(data.meta&&typeof data.meta==='object') meta=data.meta;
+      if(Array.isArray(data.selected)) selected=new Set(data.selected);
+      save(); setStatus('已从 Supabase 同步 ☁︎','ok');
+    }
+  }catch(e){ banner('Supabase 读取失败('+(e.message||'')+'):请确认 URL / anon key 正确、且已在 SQL Editor 建好 cockpit 表。'); }
+}
+async function sbUpsert(){
+  const {url,key,id}=sbCfg(); if(!url||!key) throw new Error('未填写 Supabase URL / anon key');
+  const body=[{id, data:{meta,selected:[...selected]}, updated_at:new Date().toISOString()}];
+  const r=await fetch(`${url}/rest/v1/cockpit?on_conflict=id`,{method:'POST',
+    headers:{...sbHeaders(key),'Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(body)});
+  if(!r.ok) throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,120));
+}
+function sbSave(){
+  const {url,key}=sbCfg(); if(!url||!key)return;
+  if(sbTimer)clearTimeout(sbTimer);
+  sbTimer=setTimeout(async()=>{
+    try{ await sbUpsert();
+      const f=$('flash'); if(f){f.textContent='已同步到 Supabase ☁︎';f.classList.add('show');setTimeout(()=>{f.classList.remove('show');f.textContent='已保存 ✓';},1200);}
+    }catch(e){ banner('数据已存本机,但 Supabase 同步失败:'+(e.message||'')); }
+  },1000);
+}
+async function sbTest(){
+  const {url,key}=sbCfg(); if(!url||!key){setStatus('请先填 Supabase URL 和 anon key','err');return;}
+  setStatus('正在测试 Supabase…','load'); banner('');
+  try{ await sbUpsert(); await sbPull(); setStatus('Supabase 连接正常,已读写成功 ✓','ok'); }
+  catch(e){ setStatus('Supabase 测试失败','err'); banner('Supabase 测试失败:'+(e.message||'')+' — 确认已建 cockpit 表并设置了 anon 读写策略。'); }
+}
+function persist(){ save(); sbSave(); }
+
+// ---------- load repos ----------
+async function loadRepos(){
+  const user=$('username').value.trim(), token=$('token').value.trim();
+  if(!user){setStatus('请填写用户名','err');return;}
+  banner(''); setStatus('正在加载仓库…','load');
+  try{
+    let repos=[],page=1;
+    while(page<=5){
+      const path = token ? `/user/repos?per_page=100&sort=updated&page=${page}&affiliation=owner,organization_member`
+                         : `/users/${encodeURIComponent(user)}/repos?per_page=100&sort=updated&page=${page}`;
+      const batch=await api(path,token); if(!batch||!batch.length)break;
+      repos=repos.concat(batch); if(batch.length<100)break; page++;
+    }
+    allRepos=repos.filter(r=>!r.fork||selected.has(r.full_name)).sort((a,b)=>new Date(b.pushed_at)-new Date(a.pushed_at));
+    $('repoTotal').textContent=allRepos.length; renderRepoList();
+    const missing=[...selected].filter(fn=>!allRepos.find(r=>r.full_name===fn));
+    if(missing.length && !token) banner('已选的 '+missing.length+' 个科研项目是私有库,需要在上方填入只读访问令牌才能加载。');
+    setStatus('已加载 '+allRepos.length+' 个仓库','ok'); save();
+    await refreshAll();
+  }catch(e){
+    if(e.rate){const t=e.reset?new Date(e.reset*1000).toLocaleTimeString('zh-CN'):'稍后';setStatus('API 配额用尽,'+t+'后恢复;填令牌可提升上限','err');}
+    else if(e.msg&&e.msg.includes('401')){setStatus(e.msg,'err');banner('令牌无效或权限不足:请确认是 fine-grained token,且 Metadata/Contents/Issues/Pull requests 设为 Read。');}
+    else setStatus('加载失败:'+((e&&(e.msg||e.message))||e)+' — 若是 "Failed to fetch",请用真实浏览器打开本文件','err');
+  }
+}
+
+// ---------- detail fetch (for list) ----------
+async function fetchDetail(repo,token,force){
+  const fn=repo.full_name, c=detailCache[fn];
+  if(!force&&c&&(Date.now()-c.ts<30*60*1000))return c.data;
+  const d={lastCommit:null,lastAuthor:'',commits30:0,openPR:0,openIssues:0,milestones:[],todos:{done:0,total:0}};
+  const cm=await api(`/repos/${fn}/commits?per_page=1`,token);
+  if(cm&&cm.length){d.lastCommit=cm[0].commit.author.date;d.lastAuthor=cm[0].commit.author.name;}else d.lastCommit=repo.pushed_at;
+  const since=new Date(Date.now()-30*864e5).toISOString();
+  const rc=await api(`/repos/${fn}/commits?since=${since}&per_page=100`,token); d.commits30=rc?rc.length:0;
+  const pl=await api(`/repos/${fn}/pulls?state=open&per_page=100`,token); d.openPR=pl?pl.length:0;
+  d.openIssues=Math.max(0,(repo.open_issues_count||0)-d.openPR);
+  const ms=await api(`/repos/${fn}/milestones?state=all&per_page=100`,token);
+  if(ms)d.milestones=ms.map(m=>({title:m.title,open:m.open_issues,closed:m.closed_issues,
+    pct:(m.open_issues+m.closed_issues)>0?Math.round(m.closed_issues/(m.open_issues+m.closed_issues)*100):(m.state==='closed'?100:0)}));
+  const rd=await api(`/repos/${fn}/readme`,token); if(rd&&rd.content)d.todos=parseTodos(b64(rd.content));
+  detailCache[fn]={ts:Date.now(),data:d}; save(); return d;
+}
+
+async function refreshAll(force){
+  const token=$('token').value.trim();
+  const sel=allRepos.filter(r=>selected.has(r.full_name));
+  if(sel.length===0){$('rows').innerHTML='<div class="empty">还没有选择项目。展开下方「选择科研仓库」勾选。</div>';renderKpis([]);renderAttention([]);return;}
+  setStatus('正在拉取 '+sel.length+' 个项目进展…','load');
+  for(const r of sel){ try{await fetchDetail(r,token,force);}catch(e){if(e.rate){setStatus('配额用尽,部分未加载','err');break;}} }
+  renderRows(); renderKpis(sel); renderAttention(sel);
+  if(!$('status').classList.contains('err'))setStatus('已更新 · '+new Date().toLocaleTimeString('zh-CN'),'ok');
+}
+
+// ---------- render list ----------
+function rowData(r){const fn=r.full_name,d=detailCache[fn]&&detailCache[fn].data,m=getMeta(fn);
+  const days=daysSince(d?d.lastCommit:r.pushed_at);return{r,fn,d,m,days,st:statusOf(days),prog:progressOf(fn)};}
+function sortRows(arr){
+  const f={recent:(a,b)=>a.days-b.days, stalled:(a,b)=>b.days-a.days,
+    priority:(a,b)=>(({高:0,中:1,低:2,'':3})[a.m.priority]-({高:0,中:1,低:2,'':3})[b.m.priority])||a.days-b.days,
+    progress:(a,b)=>b.prog-a.prog, name:(a,b)=>a.r.name.localeCompare(b.r.name),
+    phase:(a,b)=>((PHASE_ORDER[a.m.phase]??9)-(PHASE_ORDER[b.m.phase]??9))};
+  return arr.sort(f[sortBy]||f.recent);
+}
+function renderRows(){
+  const q=$('search').value.toLowerCase(), fp=$('filterPhase').value;
+  let rows=allRepos.filter(r=>selected.has(r.full_name)).map(rowData)
+    .filter(x=>{const hay=(x.r.name+' '+(x.r.description||'')+' '+x.m.phase+' '+x.m.venue).toLowerCase();
+      return hay.includes(q)&&(!fp||x.m.phase===fp);});
+  rows=sortRows(rows);
+  const el=$('rows');
+  if(!rows.length){el.innerHTML='<div class="empty">无匹配项目</div>';return;}
+  el.innerHTML=rows.map(x=>{
+    const d=x.d,m=x.m;
+    const issuePr=d?`${d.openIssues}/${d.openPR}`:'—';
+    const c30=d?d.commits30:'—';
+    const dl=m.deadline?`<span class="dl">⏰ ${fmtDate(m.deadline)}</span>`:'';
+    const nextTxt=m.next?esc(m.next):'<span style="color:var(--muted)">— 未设下一步</span>';
+    return `<div class="lrow" data-fn="${esc(x.fn)}">
+      <div class="sdot ${x.st.k}" title="${x.st.l}"></div>
+      <div class="pname"><span class="nm">${esc(x.r.name)}</span>${x.r.private?'<span class="lock">🔒</span>':''}
+        <span class="pdesc">${esc(x.r.description||'')}</span></div>
+      <div class="col-hide">${m.phase?`<span class="phase">${esc(m.phase)}</span>`:'<span class="cell-mut">未设</span>'}</div>
+      <div class="col-hide"><div class="pbar"><span style="width:${x.prog}%"></span></div><div class="pbartxt">${x.prog}%</div></div>
+      <div class="col-hide cell-mut">${x.days===Infinity?'—':x.days+'天前'}</div>
+      <div class="col-hide cell-mut">${c30}</div>
+      <div class="col-hide cell-mut">${issuePr}</div>
+      <div class="col-hide"><div>${m.priority?`<span class="prio ${({高:'high',中:'mid',低:'low'})[m.priority]}">${m.priority}</span> `:''}</div>
+        <div class="next">${nextTxt} ${dl}</div></div>
+      <div class="chev">›</div></div>`;
+  }).join('');
+  el.querySelectorAll('.lrow').forEach(row=>row.addEventListener('click',()=>openDrawer(row.dataset.fn)));
+}
+function renderKpis(sel){
+  const arr=sel.map(rowData);
+  const total=arr.length, active=arr.filter(x=>x.days<=14).length, stalled=arr.filter(x=>x.days>60).length;
+  const commits=arr.reduce((s,x)=>s+(x.d?x.d.commits30:0),0);
+  const issues=arr.reduce((s,x)=>s+(x.d?x.d.openIssues:0),0);
+  const avg=total?Math.round(arr.reduce((s,x)=>s+x.prog,0)/total):0;
+  const k=[{v:total,l:'监测项目'},{v:active,l:'活跃 (14天内)',c:'green'},{v:stalled,l:'停滞 (>60天)',c:stalled?'red':''},
+    {v:commits,l:'近30天提交'},{v:issues,l:'开放 Issue',c:'yellow'},{v:avg+'%',l:'平均进度'}];
+  $('kpis').innerHTML=k.map(x=>`<div class="kpi"><div class="v ${x.c||''}">${x.v}</div><div class="l">${x.l}</div></div>`).join('');
+}
+function renderAttention(sel){
+  const items=[]; const today=new Date();
+  sel.map(rowData).forEach(x=>{
+    if(x.days>30&&x.days!==Infinity) items.push({fn:x.fn,tag:'red',t:'停滞',msg:`${x.r.name} 已 ${x.days} 天无提交`});
+    if(x.m.deadline){const dd=Math.ceil((new Date(x.m.deadline)-today)/864e5);
+      if(dd>=0&&dd<=14) items.push({fn:x.fn,tag:'yellow',t:'临近截止',msg:`${x.r.name} 距截止 ${dd} 天 (${fmtDate(x.m.deadline)})`});
+      else if(dd<0) items.push({fn:x.fn,tag:'red',t:'已逾期',msg:`${x.r.name} 已逾期 ${-dd} 天`});}
+    if(!x.m.next&&x.days<=60) items.push({fn:x.fn,tag:'blue',t:'待规划',msg:`${x.r.name} 还没设定下一步`});
+  });
+  const el=$('attention');
+  if(!items.length){el.innerHTML='<div class="att-empty">✅ 一切就绪:没有停滞、逾期或缺少下一步的项目。</div>';return;}
+  const order={red:0,yellow:1,blue:2};
+  el.innerHTML=items.sort((a,b)=>order[a.tag]-order[b.tag]).map(i=>
+    `<div class="att-item" data-fn="${esc(i.fn)}"><span class="tag ${i.tag}">${i.t}</span>${esc(i.msg)}</div>`).join('');
+  el.querySelectorAll('.att-item').forEach(it=>it.addEventListener('click',()=>openDrawer(it.dataset.fn)));
+}
+
+// ---------- drawer ----------
+async function openDrawer(fn){
+  const r=allRepos.find(x=>x.full_name===fn); if(!r)return;
+  const m=getMeta(fn), d=detailCache[fn]&&detailCache[fn].data;
+  const days=daysSince(d?d.lastCommit:r.pushed_at), st=statusOf(days);
+  $('scrim').classList.add('show'); $('drawer').classList.add('show');
+  $('drawer').innerHTML=`
+    <button class="close" onclick="closeDrawer()">✕ 关闭</button>
+    <h2>${esc(r.name)} <span class="sdot ${st.k}" title="${st.l}"></span></h2>
+    <div class="dsub">${r.private?'🔒 私有 · ':''}${esc(r.language||'')} · ★${r.stargazers_count} · <a href="${r.html_url}" target="_blank">在 GitHub 打开 ↗</a></div>
+    <div class="dsub">${esc(r.description||'(无描述)')}</div>
+
+    <div class="dsec">
+      <h3>科研管理 <span class="hint">自动保存 · 无需确认 · 只存你本机</span> <span class="saveflash" id="flash">已保存 ✓</span></h3>
+      <div class="fgrid">
+        <div><label>研究阶段</label><select id="f_phase">${['',...PHASES].map(p=>`<option ${m.phase===p?'selected':''}>${p||'未设'}</option>`).join('')}</select></div>
+        <div><label>优先级</label><select id="f_priority">${['','高','中','低'].map(p=>`<option ${m.priority===p?'selected':''}>${p||'未设'}</option>`).join('')}</select></div>
+        <div><label>目标期刊 / 会议</label><input id="f_venue" value="${esc(m.venue)}" placeholder="如 JGR / AGU"></div>
+        <div><label>截止日期</label><input id="f_deadline" type="date" value="${esc(m.deadline)}"></div>
+        <div class="full"><label>进度 (留空则按 README/里程碑自动估算,当前 ${derivedProgress(fn)==null?'无数据':derivedProgress(fn)+'%'})</label>
+          <input id="f_progress" type="number" min="0" max="100" value="${esc(m.progress)}" placeholder="手动 0–100"></div>
+        <div class="full"><label>下一步行动</label><input id="f_next" value="${esc(m.next)}" placeholder="如:完成图3 / 回复 Reviewer 2"></div>
+        <div class="full"><label>备注 (私人,不进仓库)</label><textarea id="f_notes" placeholder="如:等合作者数据 / 已提交 grant…">${esc(m.notes)}</textarea></div>
+      </div>
+    </div>
+
+    <div class="dsec">
+      <h3>📈 GitHub 进展</h3>
+      <div class="metrics">
+        <div class="metric"><div class="mv">${d?d.commits30:'–'}</div><div class="ml">30天提交</div></div>
+        <div class="metric"><div class="mv">${days===Infinity?'—':days}</div><div class="ml">天前提交</div></div>
+        <div class="metric"><div class="mv">${d?d.openIssues:r.open_issues_count}</div><div class="ml">开放Issue</div></div>
+        <div class="metric"><div class="mv">${d?d.openPR:'–'}</div><div class="ml">开放PR</div></div>
+      </div>
+      ${d&&d.todos.total?`<div class="prow"><span>README 任务清单</span><span>${d.todos.done}/${d.todos.total}</span></div>
+        <div class="pbar"><span style="width:${Math.round(d.todos.done/d.todos.total*100)}%"></span></div>`:''}
+      ${d&&d.milestones.length?d.milestones.slice(0,5).map(ms=>`<div class="prow"><span>🎯 ${esc(ms.title)}</span><span>${ms.pct}%</span></div>
+        <div class="pbar"><span style="width:${ms.pct}%"></span></div>`).join(''):''}
+    </div>
+
+    <div class="dsec"><h3>🕒 最近提交</h3><div class="ilist" id="d_commits"><div class="cell-mut">加载中…</div></div></div>
+    <div class="dsec"><h3>📋 开放 Issue / PR</h3><div class="ilist" id="d_issues"><div class="cell-mut">加载中…</div></div></div>
+  `;
+  const commit=k=>{
+    let v=$('f_'+k).value; if((k==='phase'||k==='priority')&&v==='未设')v='';
+    m[k]=v; persist(); flash(); renderRows(); renderAttention(allRepos.filter(r=>selected.has(r.full_name)));
+  };
+  ['phase','priority','venue','deadline','progress','next','notes'].forEach(k=>{
+    const el=$('f_'+k);
+    el.addEventListener('input',()=>commit(k));   // 边打边存
+    el.addEventListener('change',()=>commit(k));  // 选择 / 日期 / 失焦兜底
+  });
+  loadDrawerLists(fn);
+}
+function flash(){const f=$('flash');if(!f)return;f.classList.add('show');setTimeout(()=>f.classList.remove('show'),900);}
+function closeDrawer(){$('scrim').classList.remove('show');$('drawer').classList.remove('show');}
+async function loadDrawerLists(fn){
+  const token=$('token').value.trim();
+  try{
+    const cm=await api(`/repos/${fn}/commits?per_page=10`,token);
+    $('d_commits').innerHTML=(cm&&cm.length)?cm.map(c=>`<div class="it"><span class="commit">${c.sha.slice(0,7)}</span>
+      <span>${esc((c.commit.message||'').split('\n')[0])}<div class="meta">${esc(c.commit.author.name)} · ${fmtDate(c.commit.author.date)}</div></span></div>`).join(''):'<div class="cell-mut">暂无提交</div>';
+  }catch(e){$('d_commits').innerHTML='<div class="cell-mut">无法加载('+((e&&(e.msg||e.message))||'')+')</div>';}
+  try{
+    const is=await api(`/repos/${fn}/issues?state=open&per_page=20`,token); // includes PRs
+    $('d_issues').innerHTML=(is&&is.length)?is.map(i=>`<div class="it"><span>${i.pull_request?'🔀':'🐛'}</span>
+      <span><a href="${i.html_url}" target="_blank">${esc(i.title)}</a><div class="meta">#${i.number} · ${esc((i.labels||[]).map(l=>l.name).join(', '))}</div></span></div>`).join(''):'<div class="cell-mut">没有开放的 Issue / PR 🎉</div>';
+  }catch(e){$('d_issues').innerHTML='<div class="cell-mut">无法加载</div>';}
+}
+
+// ---------- repo selector ----------
+function renderRepoList(){
+  const q=$('repoSearch').value.toLowerCase(), list=$('repoList'); list.innerHTML='';
+  const fil=allRepos.filter(r=>((r.name+' '+(r.language||'')+' '+(r.description||'')).toLowerCase()).includes(q));
+  if(!fil.length){list.innerHTML='<div class="empty">无匹配仓库</div>';return;}
+  fil.forEach(r=>{const row=document.createElement('label');row.className='repo-row';
+    row.innerHTML=`<input type="checkbox" data-fn="${esc(r.full_name)}" ${selected.has(r.full_name)?'checked':''}>
+      <b>${esc(r.name)}</b><span class="rm">${r.private?'🔒 ':''}${esc(r.language||'')} · ${fmtDate(r.pushed_at)}</span>`;
+    list.appendChild(row);});
+  list.querySelectorAll('input').forEach(cb=>cb.addEventListener('change',e=>{
+    const fn=e.target.dataset.fn; e.target.checked?selected.add(fn):selected.delete(fn); persist(); refreshAll();}));
+}
+
+// ---------- CSV ----------
+function exportCSV(){
+  const sel=allRepos.filter(r=>selected.has(r.full_name)).map(rowData);
+  const head=['项目','阶段','优先级','进度%','目标期刊','截止','下一步','最近提交(天前)','30天提交','开放Issue','开放PR','备注','链接'];
+  const rows=sel.map(x=>[x.r.name,x.m.phase,x.m.priority,x.prog,x.m.venue,x.m.deadline,x.m.next,
+    x.days===Infinity?'':x.days,x.d?x.d.commits30:'',x.d?x.d.openIssues:'',x.d?x.d.openPR:'',x.m.notes,x.r.html_url]
+    .map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(','));
+  const csv='﻿'+[head.join(','),...rows].join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download='科研项目进度_'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+}
+
+// ---------- events ----------
+$('loadBtn').onclick=async()=>{await sbPull();loadRepos();};
+$('sbTest').onclick=sbTest;
+$('reloadBtn').onclick=()=>{detailCache={};save();loadRepos();};
+$('csvBtn').onclick=exportCSV;
+$('search').oninput=renderRows; $('filterPhase').onchange=renderRows;
+$('sortBy').onchange=e=>{sortBy=e.target.value;renderRows();};
+$('repoSearch').oninput=renderRepoList;
+$('selNone').onclick=()=>{selected.clear();persist();renderRepoList();refreshAll();};
+$('selResearch').onclick=()=>{allRepos.forEach(r=>{if((r.topics||[]).includes('research'))selected.add(r.full_name);});persist();renderRepoList();refreshAll();};
+$('scrim').onclick=closeDrawer;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer();});
+$('list').querySelectorAll('.lhead span[data-sort]').forEach(s=>s.onclick=()=>{sortBy=s.dataset.sort;$('sortBy').value=sortBy;renderRows();});
+
+// ---------- theme ----------
+function applyTheme(t){document.documentElement.setAttribute('data-theme',t);
+  const b=$('themeBtn'); if(b)b.textContent=(t==='light')?'☀️ 亮色':'🌙 暗色';
+  localStorage.setItem('rdh_theme',t);}
+$('themeBtn').onclick=()=>applyTheme(document.documentElement.getAttribute('data-theme')==='light'?'dark':'light');
+applyTheme(localStorage.getItem('rdh_theme')||'dark');
+
+// ---------- init ----------
+$('filterPhase').innerHTML='<option value="">全部阶段</option>'+PHASES.map(p=>`<option>${p}</option>`).join('');
+restore();
+(async()=>{
+  await sbPull();   // 先从 Supabase 拉取云端数据(若已配置)
+  $('selectorWrap').open=selected.size===0;
+  if(($('username').value||'').trim()) loadRepos();
+})();
+</script>
+</body>
+</html>
